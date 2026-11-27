@@ -177,6 +177,7 @@ public final class App {
     Path dir = Files.createTempDirectory("clearance-cluster");
     MiniAccumuloConfig config = new MiniAccumuloConfig(dir.toFile(), ROOT_PASSWORD);
     config.setNumTservers(1);
+    config.setZooKeeperStartupTime(90_000);
     MiniAccumuloCluster cluster = new MiniAccumuloCluster(config);
     System.out.println("Starting embedded Accumulo cluster in " + dir + " ...");
     cluster.start();

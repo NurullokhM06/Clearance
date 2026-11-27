@@ -17,19 +17,22 @@ import com.nurullokh.clearance.security.DemoUsers;
 import com.nurullokh.clearance.security.LabelPolicy;
 import com.nurullokh.clearance.store.ClusterSetup;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.apache.accumulo.core.client.Accumulo;
 import org.apache.accumulo.core.client.AccumuloClient;
 import org.apache.accumulo.minicluster.MiniAccumuloCluster;
+import org.apache.accumulo.minicluster.MiniAccumuloConfig;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.io.TempDir;
 
 /**
  * End-to-end tests against a real (embedded) Accumulo cluster: ZooKeeper, a manager and a tablet
@@ -41,16 +44,26 @@ class ClearanceIntegrationTest {
   private static final Instant HOUR = Instant.parse("2026-01-05T10:00:00Z");
   private static final Instant GENERATED_START = Instant.parse("2027-01-01T00:00:00Z");
 
-  @TempDir static File clusterDir;
-
   private static MiniAccumuloCluster cluster;
   private static AccumuloClient client;
   private static QueryService queries;
 
   @BeforeAll
   static void startCluster() throws Exception {
-    cluster = new MiniAccumuloCluster(clusterDir, "test-root-password");
-    cluster.start();
+    // Kept under target/ (not a JUnit temp dir) so the cluster's logs survive a failed run and CI
+    // can upload them.
+    Files.createDirectories(Path.of("target"));
+    File clusterDir = Files.createTempDirectory(Path.of("target"), "mac-").toFile();
+    MiniAccumuloConfig config = new MiniAccumuloConfig(clusterDir, "test-root-password");
+    config.setNumTservers(1);
+    config.setZooKeeperStartupTime(90_000);
+    cluster = new MiniAccumuloCluster(config);
+    try {
+      cluster.start();
+    } catch (Exception e) {
+      printLogs(clusterDir.toPath().resolve("logs"));
+      throw e;
+    }
     client = Accumulo.newClient().from(cluster.getClientProperties()).build();
     ClusterSetup.run(client, DemoUsers.all(), "test-user-password");
     queries = new QueryService(client);
@@ -174,6 +187,20 @@ class ClearanceIntegrationTest {
     assertEquals(total, queries.timeSeries("carol", GENERATED_START, end, null).total());
     assertEquals(publicDocs, queries.timeSeries("alice", GENERATED_START, end, null).total());
     assertEquals(bobVisible, queries.timeSeries("bob", GENERATED_START, end, null).total());
+  }
+
+  /** Prints the embedded cluster's process logs so a startup failure is visible in the CI output. */
+  private static void printLogs(Path logDir) {
+    System.err.println("==== Embedded cluster logs in " + logDir + " ====");
+    try (var files = Files.list(logDir)) {
+      for (Path file : files.sorted().toList()) {
+        System.err.println("---- " + file.getFileName() + " ----");
+        List<String> lines = Files.readAllLines(file);
+        lines.subList(Math.max(0, lines.size() - 80), lines.size()).forEach(System.err::println);
+      }
+    } catch (IOException e) {
+      System.err.println("Could not read logs: " + e);
+    }
   }
 
   private static Document doc(
