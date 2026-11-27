@@ -21,7 +21,9 @@ import java.util.Map;
 import org.apache.accumulo.core.client.Accumulo;
 import org.apache.accumulo.core.client.AccumuloClient;
 import org.apache.accumulo.minicluster.MiniAccumuloCluster;
+import org.apache.accumulo.minicluster.MemoryUnit;
 import org.apache.accumulo.minicluster.MiniAccumuloConfig;
+import org.apache.accumulo.minicluster.ServerType;
 
 /** Command-line entry point. Run with no arguments for usage. */
 public final class App {
@@ -178,6 +180,9 @@ public final class App {
     MiniAccumuloConfig config = new MiniAccumuloConfig(dir.toFile(), ROOT_PASSWORD);
     config.setNumTservers(1);
     config.setZooKeeperStartupTime(90_000);
+    // The defaults are sized for small tests; give the tablet server room to buffer large ingests.
+    config.setMemory(ServerType.TABLET_SERVER, 2, MemoryUnit.GIGABYTE);
+    config.setSiteConfig(Map.of("tserver.memory.maps.max", "512M"));
     MiniAccumuloCluster cluster = new MiniAccumuloCluster(config);
     System.out.println("Starting embedded Accumulo cluster in " + dir + " ...");
     cluster.start();

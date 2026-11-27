@@ -107,6 +107,10 @@ Unknown users get `403`; bad parameters get `400`.
 
 ## Benchmark
 
+**On GitHub (no setup):** Actions tab → **Benchmark** → **Run workflow**. The results table appears on the run's summary page, and `benchmark.csv` is attached as an artifact.
+
+**Locally:**
+
 ```bash
 ./run.sh benchmark --records 1000000 --threads 1,2,4,8,16
 ```
