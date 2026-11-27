@@ -1,0 +1,8 @@
+target/
+*.class
+*.log
+benchmark.csv
+.idea/
+*.iml
+.vscode/
+.DS_Store

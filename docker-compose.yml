@@ -1,0 +1,7 @@
+services:
+  clearance:
+    build: .
+    ports:
+      - "8080:8080"
+    # Change --records to load more or less demo data.
+    command: ["dev", "--records", "100000", "--threads", "4", "--port", "8080"]

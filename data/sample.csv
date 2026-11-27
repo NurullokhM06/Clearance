@@ -1,0 +1,6 @@
+id,timestamp,department,sensitivity,title,text
+csv-0001,2026-02-01T09:15:00Z,ENGINEERING,PUBLIC,Status page update,"The public status page now shows latency for every region."
+csv-0002,2026-02-01T10:40:00Z,FINANCE,INTERNAL,Vendor payment delay,"Payment to the hosting vendor slipped one week; no penalty expected."
+csv-0003,2026-02-01T11:05:00Z,HR,RESTRICTED,Salary adjustment for team lead,"Approved a 6% salary adjustment effective March 1."
+csv-0004,2026-02-01T13:30:00Z,SALES,RESTRICTED,Pricing exception for enterprise deal,"Discount above 30% requires VP sign-off before the contract is sent."
+csv-0005,2026-02-01T15:55:00Z,ENGINEERING,INTERNAL,Database migration plan,"Migration to the new cluster is scheduled for the weekend of Feb 14."
