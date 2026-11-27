@@ -61,10 +61,10 @@ Index and count entries carry the **same label as the document**. Otherwise a us
 
 ## Design decisions
 
-- **Multithreaded ingest with back pressure.** One reader thread fills a bounded `ArrayBlockingQueue` with batches; N worker threads label, tokenize and build mutations. If workers or Accumulo fall behind, the reader blocks instead of buffering the dataset in memory. Workers share one thread-safe `MultiTableBatchWriter`, which groups mutations by tablet server. A failing worker records the error and keeps draining the queue, so the reader can never deadlock.
+- **Multithreaded ingest with back pressure.** One reader thread fills a bounded `ArrayBlockingQueue` with batches; N worker threads label, tokenize and build mutations. If workers or Accumulo fall behind, the reader blocks instead of buffering the dataset in memory. Workers share one thread safe `MultiTableBatchWriter`, which groups mutations by tablet server. A failing worker records the error and keeps draining the queue, so the reader can never deadlock.
 - **Inverted index for search.** Multi word queries scan one index row per term and intersect the document ids, then fetch the documents in parallel with a `BatchScanner`.
 - **Server side filtering with a custom iterator.** `PhraseRowFilter` extends Accumulo's `RowFilter` and runs inside the tablet server, dropping non matching documents before they cross the network. Visibility filtering runs before user iterators, so the filter never sees cells the user can't read.
-- **Counts without read modify-write.** Each document writes a count of `1`. A `SummingCombiner` adds them up during scans and compactions, the same approach Timely uses for metrics. Hourly row keys sort lexicographically, so a time range is a row range.
+- **Counts without read modify write.** Each document writes a count of `1`. A `SummingCombiner` adds them up during scans and compactions, the same approach Timely uses for metrics. Hourly row keys sort lexicographically, so a time range is a row range.
 - **Trusted service pattern.** The API connects as a service account holding every authorization, then scans with *the requesting user's* authorizations only. DataWave's query layer works the same way.
 - **No web framework.** The API uses the JDK's built in HTTP server, which keeps Jetty version conflicts with Hadoop off the classpath.
 
@@ -84,7 +84,7 @@ docker compose up --build
 ./run.sh dev --records 500000 --threads 8 --csv data/sample.csv
 ```
 
-`dev` mode starts a real single-node Accumulo cluster in child processes (ZooKeeper, manager and tablet server, with Hadoop libraries on the local filesystem) using `MiniAccumuloCluster`. To use an existing cluster instead:
+`dev` mode starts a real single node Accumulo cluster in child processes (ZooKeeper, manager and tablet server, with Hadoop libraries on the local filesystem) using `MiniAccumuloCluster`. To use an existing cluster instead:
 
 ```bash
 ./run.sh ingest --client-props accumulo-client.properties --records 1000000 --threads 8
@@ -135,7 +135,7 @@ mvn verify
 ```
 
 - **Unit tests:** tokenizer, label policy, data generator, CSV parsing.
-- **Integration tests:** run against an embedded Accumulo cluster. They check that each user sees exactly the right documents for search, phrase and time-series queries, that labels are returned, that counts are summed by the combiner, and that multithreaded ingest loads every document.
+- **Integration tests:** run against an embedded Accumulo cluster. They check that each user sees exactly the right documents for search, phrase and time series queries, that labels are returned, that counts are summed by the combiner, and that multithreaded ingest loads every document.
 
 GitHub Actions runs the full suite on every push.
 
