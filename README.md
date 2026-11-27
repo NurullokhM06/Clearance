@@ -117,16 +117,17 @@ Unknown users get `403`; bad parameters get `400`.
 
 Each thread count runs on freshly created tables with the same seeded data, after a warm up run. Results are written to `benchmark.csv`.
 
-<!-- Replace with your own results, and note the machine they ran on. -->
-| Threads | Documents | Seconds | Docs/sec |
-| --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 4 | | | |
-| 8 | | | |
-| 16 | | | |
+Results for 1,000,000 documents (about 21 million key/value entries across the three tables) on a GitHub Actions runner: 4 vCPUs, 15 GB RAM, AMD EPYC 9V74, one embedded tablet server.
 
-Machine: _CPU, cores, RAM_
+| Threads | Seconds | Docs/sec | Entries/sec |
+| --- | --- | --- | --- |
+| 1 | 50.4 | 19,851 | 420,538 |
+| **2** | **47.9** | **20,882** | **442,367** |
+| 4 | 51.6 | 19,363 | 410,195 |
+| 8 | 53.0 | 18,864 | 399,617 |
+| 16 | 53.5 | 18,709 | 396,339 |
+
+**What it shows:** throughput peaks at 2 threads and then slowly drops. Client-side work (labeling, tokenizing, building mutations) is not the bottleneck. With one tablet server and tables that are not pre-split, each table lives in a single tablet, so every write funnels through the same place, and extra client threads only add contention. The next experiment is to pre-split the index and records tables and spread rows across tablets (see "What I'd add next").
 
 ## Tests
 
