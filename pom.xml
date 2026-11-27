@@ -33,6 +33,14 @@
       <artifactId>accumulo-minicluster</artifactId>
       <version>${accumulo.version}</version>
     </dependency>
+    <!-- ZooKeeper 3.9 needs Dropwizard metrics at runtime, but Accumulo's poms exclude it,
+         so the embedded ZooKeeper crashes on startup without this. -->
+    <dependency>
+      <groupId>io.dropwizard.metrics</groupId>
+      <artifactId>metrics-core</artifactId>
+      <version>4.1.12.1</version>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>com.google.code.gson</groupId>
       <artifactId>gson</artifactId>
