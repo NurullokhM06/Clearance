@@ -15,7 +15,7 @@ curl 'localhost:8080/search?user=bob&q=salary+adjustment'   # each result shows 
 
 ## Why
 
-Accumulo's defining feature is **cell-level security**: every key/value pair carries a visibility expression, and the tablet server checks it against the reader's authorizations before anything leaves the server. That is what makes it the storage layer for multi level data platforms such as [DataWave](https://github.com/NationalSecurityAgency/datawave) and [Timely](https://github.com/NationalSecurityAgency/timely). I built Clearance to learn that model from the inside: ingest at scale, index design, server side iterators, and the "trusted service queries on behalf of a user" pattern.
+Accumulo's defining feature is **cell level security**: every key/value pair carries a visibility expression, and the tablet server checks it against the reader's authorizations before anything leaves the server. That is what makes it the storage layer for multi level data platforms such as [DataWave](https://github.com/NationalSecurityAgency/datawave) and [Timely](https://github.com/NationalSecurityAgency/timely). I built Clearance to learn that model from the inside: ingest at scale, index design, server side iterators, and the "trusted service queries on behalf of a user" pattern.
 
 ## Architecture
 
