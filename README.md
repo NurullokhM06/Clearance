@@ -127,7 +127,7 @@ Results for 1,000,000 documents (about 21 million key/value entries across the t
 | 8 | 53.0 | 18,864 | 399,617 |
 | 16 | 53.5 | 18,709 | 396,339 |
 
-**What it shows:** throughput peaks at 2 threads and then slowly drops. Client-side work (labeling, tokenizing, building mutations) is not the bottleneck. With one tablet server and tables that are not pre-split, each table lives in a single tablet, so every write funnels through the same place, and extra client threads only add contention. The next experiment is to pre-split the index and records tables and spread rows across tablets (see "What I'd add next").
+**What it shows:** throughput peaks at 2 threads and then slowly drops. Client side work (labeling, tokenizing, building mutations) is not the bottleneck. With one tablet server and tables that are not pre split, each table lives in a single tablet, so every write funnels through the same place, and extra client threads only add contention. The next experiment is to pre split the index and records tables and spread rows across tablets (see "What I'd add next").
 
 ## Tests
 
