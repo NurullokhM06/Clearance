@@ -2,7 +2,7 @@
 
 **A multithreaded Java ingest and search service on Apache Accumulo where every user sees only the data they are cleared to see.**
 
-Clearance loads documents into [Apache Accumulo](https://accumulo.apache.org/), labels every cell with a security expression such as `RESTRICTED&HR`, and serves keyword, phrase and time-series queries over a small REST API. The same query run by two users returns two different answers. Accumulo, not the application, enforces the difference.
+Clearance loads documents into [Apache Accumulo](https://accumulo.apache.org/), labels every cell with a security expression such as `RESTRICTED&HR`, and serves keyword, phrase and time series queries over a small REST API. The same query run by two users returns two different answers. Accumulo, not the application, enforces the difference.
 
 [![CI](https://github.com/NurullokhM06/clearance/actions/workflows/ci.yml/badge.svg)](https://github.com/NurullokhM06/clearance/actions/workflows/ci.yml)
 
@@ -15,7 +15,7 @@ curl 'localhost:8080/search?user=bob&q=salary+adjustment'   # each result shows 
 
 ## Why
 
-Accumulo's defining feature is **cell-level security**: every key/value pair carries a visibility expression, and the tablet server checks it against the reader's authorizations before anything leaves the server. That is what makes it the storage layer for multi-level data platforms such as [DataWave](https://github.com/NationalSecurityAgency/datawave) and [Timely](https://github.com/NationalSecurityAgency/timely). I built Clearance to learn that model from the inside: ingest at scale, index design, server-side iterators, and the "trusted service queries on behalf of a user" pattern.
+Accumulo's defining feature is **cell-level security**: every key/value pair carries a visibility expression, and the tablet server checks it against the reader's authorizations before anything leaves the server. That is what makes it the storage layer for multi level data platforms such as [DataWave](https://github.com/NationalSecurityAgency/datawave) and [Timely](https://github.com/NationalSecurityAgency/timely). I built Clearance to learn that model from the inside: ingest at scale, index design, server side iterators, and the "trusted service queries on behalf of a user" pattern.
 
 ## Architecture
 
@@ -61,12 +61,12 @@ Index and count entries carry the **same label as the document**. Otherwise a us
 
 ## Design decisions
 
-- **Multithreaded ingest with back-pressure.** One reader thread fills a bounded `ArrayBlockingQueue` with batches; N worker threads label, tokenize and build mutations. If workers or Accumulo fall behind, the reader blocks instead of buffering the dataset in memory. Workers share one thread-safe `MultiTableBatchWriter`, which groups mutations by tablet server. A failing worker records the error and keeps draining the queue, so the reader can never deadlock.
-- **Inverted index for search.** Multi-word queries scan one index row per term and intersect the document ids, then fetch the documents in parallel with a `BatchScanner`.
-- **Server-side filtering with a custom iterator.** `PhraseRowFilter` extends Accumulo's `RowFilter` and runs inside the tablet server, dropping non-matching documents before they cross the network. Visibility filtering runs before user iterators, so the filter never sees cells the user can't read.
-- **Counts without read-modify-write.** Each document writes a count of `1`. A `SummingCombiner` adds them up during scans and compactions, the same approach Timely uses for metrics. Hourly row keys sort lexicographically, so a time range is a row range.
+- **Multithreaded ingest with back pressure.** One reader thread fills a bounded `ArrayBlockingQueue` with batches; N worker threads label, tokenize and build mutations. If workers or Accumulo fall behind, the reader blocks instead of buffering the dataset in memory. Workers share one thread-safe `MultiTableBatchWriter`, which groups mutations by tablet server. A failing worker records the error and keeps draining the queue, so the reader can never deadlock.
+- **Inverted index for search.** Multi word queries scan one index row per term and intersect the document ids, then fetch the documents in parallel with a `BatchScanner`.
+- **Server side filtering with a custom iterator.** `PhraseRowFilter` extends Accumulo's `RowFilter` and runs inside the tablet server, dropping non matching documents before they cross the network. Visibility filtering runs before user iterators, so the filter never sees cells the user can't read.
+- **Counts without read modify-write.** Each document writes a count of `1`. A `SummingCombiner` adds them up during scans and compactions, the same approach Timely uses for metrics. Hourly row keys sort lexicographically, so a time range is a row range.
 - **Trusted service pattern.** The API connects as a service account holding every authorization, then scans with *the requesting user's* authorizations only. DataWave's query layer works the same way.
-- **No web framework.** The API uses the JDK's built-in HTTP server, which keeps Jetty version conflicts with Hadoop off the classpath.
+- **No web framework.** The API uses the JDK's built in HTTP server, which keeps Jetty version conflicts with Hadoop off the classpath.
 
 ## Run it
 
@@ -115,7 +115,7 @@ Unknown users get `403`; bad parameters get `400`.
 ./run.sh benchmark --records 1000000 --threads 1,2,4,8,16
 ```
 
-Each thread count runs on freshly created tables with the same seeded data, after a warm-up run. Results are written to `benchmark.csv`.
+Each thread count runs on freshly created tables with the same seeded data, after a warm up run. Results are written to `benchmark.csv`.
 
 <!-- Replace with your own results, and note the machine they ran on. -->
 | Threads | Documents | Seconds | Docs/sec |
@@ -156,8 +156,8 @@ src/main/java/com/nurullokh/clearance/
 ## What I'd add next
 
 - Shard the records table by day and hash (as DataWave does) so ingest spreads across tablet servers instead of landing on one tablet.
-- Pre-split tables and compare throughput.
-- Run against a multi-node cluster with HDFS.
+- Pre split tables and compare throughput.
+- Run against a multi node cluster with HDFS.
 - Pass the end user's identity through a signed token instead of a query parameter.
 
 ## License
